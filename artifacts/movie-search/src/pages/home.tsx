@@ -1,0 +1,209 @@
+import { useState } from "react";
+import { Search, X, Film, AlertCircle, Loader2 } from "lucide-react";
+import { useSearchMovies, getSearchMoviesQueryKey } from "@workspace/api-client-react";
+import type { SearchMoviesType } from "@workspace/api-client-react/src/generated/api.schemas";
+
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import MovieCard from "@/components/movie-card";
+import MovieDialog from "@/components/movie-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+
+export default function Home() {
+  const [searchInput, setSearchInput] = useState("");
+  const [submittedQuery, setSubmittedQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [searchType, setSearchType] = useState<SearchMoviesType | "all">("all");
+  const [selectedMovieId, setSelectedMovieId] = useState<string | null>(null);
+
+  const { data, isLoading, isError } = useSearchMovies(
+    {
+      query: submittedQuery,
+      page,
+      type: searchType === "all" ? undefined : searchType,
+    },
+    {
+      query: {
+        enabled: !!submittedQuery,
+        queryKey: getSearchMoviesQueryKey({
+          query: submittedQuery,
+          page,
+          type: searchType === "all" ? undefined : searchType,
+        }),
+        staleTime: 5 * 60 * 1000, // 5 minutes cache
+      },
+    }
+  );
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = searchInput.trim();
+    if (trimmed && trimmed !== submittedQuery) {
+      setSubmittedQuery(trimmed);
+      setPage(1); // Reset page on new search
+    }
+  };
+
+  const handleClear = () => {
+    setSearchInput("");
+    setSubmittedQuery("");
+    setPage(1);
+  };
+
+  const totalResults = parseInt(data?.totalResults || "0", 10);
+  const totalPages = Math.ceil(totalResults / 10);
+
+  return (
+    <div className="min-h-[100dvh] w-full flex flex-col bg-background selection:bg-primary/30">
+      {/* Header / Search Area */}
+      <header className="sticky top-0 z-30 w-full border-b border-border/50 bg-background/80 backdrop-blur-xl pt-safe">
+        <div className="max-w-6xl mx-auto px-4 py-4 md:py-6 flex flex-col gap-4">
+          <div className="flex items-center gap-2">
+            <Film className="w-6 h-6 text-primary" />
+            <h1 className="text-xl md:text-2xl font-bold tracking-tight text-foreground">
+              Cine<span className="text-primary">Search</span>
+            </h1>
+          </div>
+
+          <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <Input
+                type="text"
+                placeholder="Search for movies, series, episodes..."
+                className="w-full pl-10 pr-10 h-12 bg-card border-border/50 focus-visible:ring-primary text-base rounded-xl"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                data-testid="input-search"
+              />
+              {searchInput && (
+                <button
+                  type="button"
+                  onClick={handleClear}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  data-testid="button-clear-search"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              )}
+            </div>
+            
+            <div className="flex gap-2">
+              <Select
+                value={searchType}
+                onValueChange={(val) => {
+                  setSearchType(val as any);
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger className="h-12 w-full sm:w-[140px] bg-card border-border/50 rounded-xl">
+                  <SelectValue placeholder="All types" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-border/50 bg-popover/95 backdrop-blur-xl">
+                  <SelectItem value="all">All types</SelectItem>
+                  <SelectItem value="movie">Movies</SelectItem>
+                  <SelectItem value="series">Series</SelectItem>
+                  <SelectItem value="episode">Episodes</SelectItem>
+                </SelectContent>
+              </Select>
+              
+              <Button 
+                type="submit" 
+                className="h-12 px-6 rounded-xl font-medium bg-primary text-primary-foreground hover:bg-primary/90"
+                disabled={!searchInput.trim()}
+                data-testid="button-submit-search"
+              >
+                Search
+              </Button>
+            </div>
+          </form>
+        </div>
+      </header>
+
+      {/* Main Content Area */}
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-8 flex flex-col">
+        {!submittedQuery ? (
+          <div className="flex-1 flex flex-col items-center justify-center text-center animate-in fade-in zoom-in duration-500 max-w-md mx-auto">
+            <div className="w-20 h-20 bg-card rounded-full flex items-center justify-center mb-6 shadow-[0_0_40px_-10px_rgba(225,29,72,0.3)]">
+              <Film className="w-10 h-10 text-primary" />
+            </div>
+            <h2 className="text-2xl font-bold mb-2">Find your next watch</h2>
+            <p className="text-muted-foreground">
+              Search through millions of movies, TV shows, and episodes. Your personal cinema database awaits.
+            </p>
+          </div>
+        ) : isLoading ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-6">
+            {Array.from({ length: 10 }).map((_, i) => (
+              <div key={i} className="flex flex-col gap-2">
+                <Skeleton className="w-full aspect-[2/3] rounded-xl" />
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-3 w-1/2" />
+              </div>
+            ))}
+          </div>
+        ) : isError || data?.Response === "False" ? (
+          <div className="flex-1 flex flex-col items-center justify-center text-center animate-in fade-in zoom-in duration-300">
+            <AlertCircle className="w-12 h-12 text-destructive mb-4" />
+            <h2 className="text-xl font-bold mb-2">No results found</h2>
+            <p className="text-muted-foreground">
+              We couldn't find anything matching "{submittedQuery}".<br />
+              Try checking for typos or using different keywords.
+            </p>
+          </div>
+        ) : data?.Search && data.Search.length > 0 ? (
+          <div className="flex flex-col gap-8">
+            <div className="flex justify-between items-center text-sm text-muted-foreground">
+              <span>Found <strong className="text-foreground">{data.totalResults}</strong> results for "{submittedQuery}"</span>
+            </div>
+            
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-6">
+              {data.Search.map((movie, idx) => (
+                <MovieCard 
+                  key={`${movie.imdbID}-${idx}`} 
+                  movie={movie} 
+                  onClick={() => setSelectedMovieId(movie.imdbID)}
+                />
+              ))}
+            </div>
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-center gap-4 mt-8 pt-8 border-t border-border/30">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage(p => Math.max(1, p - 1))}
+                  disabled={page === 1}
+                  className="rounded-lg bg-card/50"
+                  data-testid="button-prev-page"
+                >
+                  Previous
+                </Button>
+                <span className="text-sm text-muted-foreground">
+                  Page <strong className="text-foreground">{page}</strong> of {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                  disabled={page === totalPages}
+                  className="rounded-lg bg-card/50"
+                  data-testid="button-next-page"
+                >
+                  Next
+                </Button>
+              </div>
+            )}
+          </div>
+        ) : null}
+      </main>
+
+      <MovieDialog 
+        movieId={selectedMovieId} 
+        onClose={() => setSelectedMovieId(null)} 
+      />
+    </div>
+  );
+}

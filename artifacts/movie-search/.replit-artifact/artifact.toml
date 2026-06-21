@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Movie Search"
+version = "1.0.0"
+id = "artifacts/movie-search"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24186
+
+[services.development]
+run = "pnpm --filter @workspace/movie-search run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/movie-search", "run", "build" ]
+publicDir = "artifacts/movie-search/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24186"
+BASE_PATH = "/"
