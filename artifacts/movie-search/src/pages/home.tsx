@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Search, X, Film, AlertCircle, Loader2 } from "lucide-react";
-import { useSearchMovies, getSearchMoviesQueryKey } from "@workspace/api-client-react";
+import { Search, X, Film, AlertCircle, TrendingUp } from "lucide-react";
+import { useSearchMovies, getSearchMoviesQueryKey, useGetTrendingMovies } from "@workspace/api-client-react";
 import type { SearchMoviesType } from "@workspace/api-client-react/src/generated/api.schemas";
 
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,8 @@ import MovieDialog from "@/components/movie-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Home() {
+  const { data: trendingData, isLoading: trendingLoading } = useGetTrendingMovies();
+
   const [searchInput, setSearchInput] = useState("");
   const [submittedQuery, setSubmittedQuery] = useState("");
   const [searchVersion, setSearchVersion] = useState(0);
@@ -128,14 +130,49 @@ export default function Home() {
       {/* Main Content Area */}
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-8 flex flex-col">
         {!submittedQuery ? (
-          <div className="flex-1 flex flex-col items-center justify-center text-center animate-in fade-in zoom-in duration-500 max-w-md mx-auto">
-            <div className="w-20 h-20 bg-card rounded-full flex items-center justify-center mb-6 shadow-[0_0_40px_-10px_rgba(225,29,72,0.3)]">
-              <Film className="w-10 h-10 text-primary" />
+          <div className="flex flex-col gap-6 animate-in fade-in duration-500">
+            {/* Hero tagline */}
+            <div className="flex flex-col items-center text-center pt-2 pb-4">
+              <div className="w-14 h-14 bg-card rounded-full flex items-center justify-center mb-4 shadow-[0_0_40px_-10px_rgba(225,29,72,0.4)]">
+                <Film className="w-7 h-7 text-primary" />
+              </div>
+              <h2 className="text-2xl font-bold mb-1">Find your next watch</h2>
+              <p className="text-muted-foreground text-sm max-w-sm">
+                Search millions of movies, TV shows, and episodes — or browse what's trending below.
+              </p>
             </div>
-            <h2 className="text-2xl font-bold mb-2">Find your next watch</h2>
-            <p className="text-muted-foreground">
-              Search through millions of movies, TV shows, and episodes. Your personal cinema database awaits.
-            </p>
+
+            {/* Trending section */}
+            <section>
+              <div className="flex items-center gap-2 mb-4">
+                <TrendingUp className="w-4 h-4 text-primary" />
+                <h3 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
+                  Now Trending
+                </h3>
+              </div>
+
+              {trendingLoading ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <div key={i} className="flex flex-col gap-2">
+                      <Skeleton className="w-full aspect-[2/3] rounded-xl" />
+                      <Skeleton className="h-4 w-3/4" />
+                      <Skeleton className="h-3 w-1/2" />
+                    </div>
+                  ))}
+                </div>
+              ) : trendingData?.movies && trendingData.movies.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                  {trendingData.movies.map((movie, idx) => (
+                    <MovieCard
+                      key={`trending-${movie.imdbID}-${idx}`}
+                      movie={movie}
+                      onClick={() => setSelectedMovieId(movie.imdbID)}
+                    />
+                  ))}
+                </div>
+              ) : null}
+            </section>
           </div>
         ) : isLoading ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-6">

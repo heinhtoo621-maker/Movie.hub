@@ -27,6 +27,20 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
 
+  /movies/trending:
+    get:
+      operationId: getTrendingMovies
+      tags: [movies]
+      summary: Get trending movies
+      description: Returns a curated list of trending / featured movies
+      responses:
+        "200":
+          description: Trending movies
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrendingMoviesResult"
+
   /movies/search:
     get:
       operationId: searchMovies
@@ -132,6 +146,16 @@ components:
         - Year
         - Type
         - Poster
+
+    TrendingMoviesResult:
+      type: object
+      properties:
+        movies:
+          type: array
+          items:
+            $ref: "#/components/schemas/Movie"
+      required:
+        - movies
 
     MovieSearchResult:
       type: object

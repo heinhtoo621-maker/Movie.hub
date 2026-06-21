@@ -5,7 +5,7 @@ import {
   GetMovieParams,
   GetMovieResponse,
 } from "@workspace/api-zod";
-import { searchMockMovies, getMockMovie } from "../lib/mock-data";
+import { searchMockMovies, getMockMovie, MOCK_MOVIES } from "../lib/mock-data";
 
 const router: IRouter = Router();
 
@@ -18,6 +18,46 @@ function getApiKey(): string | null {
   }
   return key;
 }
+
+const TRENDING_IDS = [
+  "tt4154796", // Avengers: Endgame
+  "tt0468569", // The Dark Knight
+  "tt1375666", // Inception
+  "tt0816692", // Interstellar
+  "tt4154756", // Avengers: Infinity War
+  "tt0848228", // The Avengers
+];
+
+router.get("/movies/trending", async (req, res): Promise<void> => {
+  const apiKey = getApiKey();
+
+  if (!apiKey) {
+    const movies = TRENDING_IDS.map((id) => getMockMovie(id)).filter(
+      Boolean
+    ) as typeof MOCK_MOVIES;
+    res.json({ movies: movies.map(({ imdbID, Title, Year, Type, Poster }) => ({ imdbID, Title, Year, Type, Poster })) });
+    return;
+  }
+
+  const results = await Promise.all(
+    TRENDING_IDS.map(async (id) => {
+      const params = new URLSearchParams({ apikey: apiKey, i: id });
+      const r = await fetch(`${OMDB_BASE_URL}?${params.toString()}`);
+      if (!r.ok) return null;
+      const d = (await r.json()) as Record<string, unknown>;
+      if (d["Response"] === "False") return null;
+      return {
+        imdbID: d["imdbID"] as string,
+        Title: d["Title"] as string,
+        Year: d["Year"] as string,
+        Type: d["Type"] as string,
+        Poster: d["Poster"] as string,
+      };
+    })
+  );
+
+  res.json({ movies: results.filter(Boolean) });
+});
 
 router.get("/movies/search", async (req, res): Promise<void> => {
   const parsed = SearchMoviesQueryParams.safeParse(req.query);

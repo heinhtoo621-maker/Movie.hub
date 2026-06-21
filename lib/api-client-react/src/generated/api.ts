@@ -20,7 +20,8 @@ import type {
   HealthStatus,
   MovieDetail,
   MovieSearchResult,
-  SearchMoviesParams
+  SearchMoviesParams,
+  TrendingMoviesResult
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -101,6 +102,84 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getHealthCheckQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetTrendingMoviesUrl = () => {
+
+
+
+
+  return `/api/movies/trending`
+}
+
+/**
+ * Returns a curated list of trending / featured movies
+ * @summary Get trending movies
+ */
+export const getTrendingMovies = async ( options?: RequestInit): Promise<TrendingMoviesResult> => {
+
+  return customFetch<TrendingMoviesResult>(getGetTrendingMoviesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTrendingMoviesQueryKey = () => {
+    return [
+    `/api/movies/trending`
+    ] as const;
+    }
+
+
+export const getGetTrendingMoviesQueryOptions = <TData = Awaited<ReturnType<typeof getTrendingMovies>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTrendingMovies>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTrendingMoviesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTrendingMovies>>> = ({ signal }) => getTrendingMovies({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTrendingMovies>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetTrendingMoviesQueryResult = NonNullable<Awaited<ReturnType<typeof getTrendingMovies>>>
+export type GetTrendingMoviesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get trending movies
+ */
+
+export function useGetTrendingMovies<TData = Awaited<ReturnType<typeof getTrendingMovies>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTrendingMovies>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetTrendingMoviesQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

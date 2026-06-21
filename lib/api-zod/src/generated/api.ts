@@ -18,6 +18,21 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
+ * Returns a curated list of trending / featured movies
+ * @summary Get trending movies
+ */
+export const GetTrendingMoviesResponse = zod.object({
+  "movies": zod.array(zod.object({
+  "imdbID": zod.string(),
+  "Title": zod.string(),
+  "Year": zod.string(),
+  "Type": zod.string(),
+  "Poster": zod.string()
+}))
+})
+
+
+/**
  * Search movies by title using the OMDb API
  * @summary Search movies
  */

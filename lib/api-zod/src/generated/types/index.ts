@@ -13,3 +13,4 @@ export * from './movieDetail';
 export * from './movieSearchResult';
 export * from './searchMoviesParams';
 export * from './searchMoviesType';
+export * from './trendingMoviesResult';

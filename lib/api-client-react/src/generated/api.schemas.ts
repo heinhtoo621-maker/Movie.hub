@@ -21,6 +21,10 @@ export interface Movie {
   Poster: string;
 }
 
+export interface TrendingMoviesResult {
+  movies: Movie[];
+}
+
 export interface MovieSearchResult {
   Search?: Movie[];
   totalResults?: string;
