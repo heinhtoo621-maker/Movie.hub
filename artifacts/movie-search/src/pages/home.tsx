@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, X, Film, AlertCircle, TrendingUp } from "lucide-react";
+import { Search, X, Film, AlertCircle, TrendingUp, LayoutGrid } from "lucide-react";
 import { useSearchMovies, getSearchMoviesQueryKey, useGetTrendingMovies } from "@workspace/api-client-react";
 import type { SearchMoviesType } from "@workspace/api-client-react/src/generated/api.schemas";
 
@@ -10,6 +10,17 @@ import MovieCard from "@/components/movie-card";
 import MovieDialog from "@/components/movie-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 
+const GENRES = [
+  { label: "Action",    query: "action" },
+  { label: "Sci-Fi",   query: "sci-fi" },
+  { label: "Adventure",query: "adventure" },
+  { label: "Drama",    query: "drama" },
+  { label: "Crime",    query: "crime" },
+  { label: "Thriller", query: "thriller" },
+  { label: "Nolan",    query: "nolan" },
+  { label: "Marvel",   query: "avengers" },
+];
+
 export default function Home() {
   const { data: trendingData, isLoading: trendingLoading } = useGetTrendingMovies();
 
@@ -19,6 +30,7 @@ export default function Home() {
   const [page, setPage] = useState(1);
   const [searchType, setSearchType] = useState<SearchMoviesType | "all">("all");
   const [selectedMovieId, setSelectedMovieId] = useState<string | null>(null);
+  const [activeGenre, setActiveGenre] = useState<string | null>(null);
 
   const { data, isLoading, isError } = useSearchMovies(
     {
@@ -42,23 +54,39 @@ export default function Home() {
     }
   );
 
+  const triggerSearch = (query: string) => {
+    setSubmittedQuery(query);
+    setPage(1);
+    setSearchVersion((v) => v + 1);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = searchInput.trim();
     if (!trimmed) return;
-    setSubmittedQuery(trimmed);
-    setPage(1);
-    setSearchVersion((v) => v + 1);
+    setActiveGenre(null);
+    triggerSearch(trimmed);
+  };
+
+  const handleGenreClick = (genre: { label: string; query: string }) => {
+    setActiveGenre(genre.label);
+    setSearchInput("");
+    triggerSearch(genre.query);
   };
 
   const handleClear = () => {
     setSearchInput("");
     setSubmittedQuery("");
+    setActiveGenre(null);
     setPage(1);
   };
 
   const totalResults = parseInt(data?.totalResults || "0", 10);
   const totalPages = Math.ceil(totalResults / 10);
+
+  const resultsLabel = activeGenre
+    ? `Genre: ${activeGenre}`
+    : `Results for "${submittedQuery}"`;
 
   return (
     <div className="min-h-[100dvh] w-full flex flex-col bg-background selection:bg-primary/30">
@@ -94,12 +122,12 @@ export default function Home() {
                 </button>
               )}
             </div>
-            
+
             <div className="flex gap-2">
               <Select
                 value={searchType}
                 onValueChange={(val) => {
-                  setSearchType(val as any);
+                  setSearchType(val as SearchMoviesType | "all");
                   setPage(1);
                 }}
               >
@@ -113,9 +141,9 @@ export default function Home() {
                   <SelectItem value="episode">Episodes</SelectItem>
                 </SelectContent>
               </Select>
-              
-              <Button 
-                type="submit" 
+
+              <Button
+                type="submit"
                 className="h-12 px-6 rounded-xl font-medium bg-primary text-primary-foreground hover:bg-primary/90"
                 disabled={!searchInput.trim()}
                 data-testid="button-submit-search"
@@ -130,17 +158,39 @@ export default function Home() {
       {/* Main Content Area */}
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-8 flex flex-col">
         {!submittedQuery ? (
-          <div className="flex flex-col gap-6 animate-in fade-in duration-500">
+          <div className="flex flex-col gap-8 animate-in fade-in duration-500">
             {/* Hero tagline */}
-            <div className="flex flex-col items-center text-center pt-2 pb-4">
+            <div className="flex flex-col items-center text-center pt-2">
               <div className="w-14 h-14 bg-card rounded-full flex items-center justify-center mb-4 shadow-[0_0_40px_-10px_rgba(225,29,72,0.4)]">
                 <Film className="w-7 h-7 text-primary" />
               </div>
               <h2 className="text-2xl font-bold mb-1">Find your next watch</h2>
               <p className="text-muted-foreground text-sm max-w-sm">
-                Search millions of movies, TV shows, and episodes — or browse what's trending below.
+                Search millions of movies and shows — or jump straight into a genre below.
               </p>
             </div>
+
+            {/* Genre filter bar */}
+            <section>
+              <div className="flex items-center gap-2 mb-3">
+                <LayoutGrid className="w-4 h-4 text-primary" />
+                <h3 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
+                  Browse by Genre
+                </h3>
+              </div>
+              <div className="flex gap-2 flex-wrap">
+                {GENRES.map((genre) => (
+                  <button
+                    key={genre.label}
+                    onClick={() => handleGenreClick(genre)}
+                    className="px-4 py-2 rounded-full text-sm font-medium border border-border/50 bg-card/60 text-muted-foreground hover:border-primary/60 hover:text-primary hover:bg-primary/10 transition-all duration-200 active:scale-95"
+                    data-testid={`genre-pill-${genre.label.toLowerCase()}`}
+                  >
+                    {genre.label}
+                  </button>
+                ))}
+              </div>
+            </section>
 
             {/* Trending section */}
             <section>
@@ -188,22 +238,60 @@ export default function Home() {
           <div className="flex-1 flex flex-col items-center justify-center text-center animate-in fade-in zoom-in duration-300">
             <AlertCircle className="w-12 h-12 text-destructive mb-4" />
             <h2 className="text-xl font-bold mb-2">No results found</h2>
-            <p className="text-muted-foreground">
-              We couldn't find anything matching "{submittedQuery}".<br />
-              Try checking for typos or using different keywords.
+            <p className="text-muted-foreground mb-6">
+              {activeGenre
+                ? `No ${activeGenre} titles found in the current library.`
+                : `We couldn't find anything matching "${submittedQuery}". Try different keywords.`}
             </p>
+            <Button variant="outline" onClick={handleClear} className="rounded-xl">
+              Back to home
+            </Button>
           </div>
         ) : data?.Search && data.Search.length > 0 ? (
           <div className="flex flex-col gap-8">
-            <div className="flex justify-between items-center text-sm text-muted-foreground">
-              <span>Found <strong className="text-foreground">{data.totalResults}</strong> results for "{submittedQuery}"</span>
+            {/* Results header */}
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <div className="flex items-center gap-3">
+                {activeGenre && (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/15 border border-primary/30 text-primary text-xs font-semibold uppercase tracking-wider">
+                    <LayoutGrid className="w-3 h-3" />
+                    {activeGenre}
+                  </span>
+                )}
+                <span className="text-sm text-muted-foreground">
+                  <strong className="text-foreground">{data.totalResults}</strong> {activeGenre ? "titles" : `results for "${submittedQuery}"`}
+                </span>
+              </div>
+              <button
+                onClick={handleClear}
+                className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
+              >
+                <X className="w-3 h-3" /> Clear
+              </button>
             </div>
-            
+
+            {/* Genre quick-switch pills (shown while viewing results) */}
+            <div className="flex gap-2 flex-wrap -mt-4">
+              {GENRES.map((genre) => (
+                <button
+                  key={genre.label}
+                  onClick={() => handleGenreClick(genre)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all duration-200 active:scale-95 ${
+                    activeGenre === genre.label
+                      ? "border-primary bg-primary/20 text-primary"
+                      : "border-border/50 bg-card/60 text-muted-foreground hover:border-primary/60 hover:text-primary hover:bg-primary/10"
+                  }`}
+                >
+                  {genre.label}
+                </button>
+              ))}
+            </div>
+
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-6">
               {data.Search.map((movie, idx) => (
-                <MovieCard 
-                  key={`${movie.imdbID}-${idx}`} 
-                  movie={movie} 
+                <MovieCard
+                  key={`${movie.imdbID}-${idx}`}
+                  movie={movie}
                   onClick={() => setSelectedMovieId(movie.imdbID)}
                 />
               ))}
@@ -215,7 +303,7 @@ export default function Home() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setPage(p => Math.max(1, p - 1))}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page === 1}
                   className="rounded-lg bg-card/50"
                   data-testid="button-prev-page"
@@ -228,7 +316,7 @@ export default function Home() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   disabled={page === totalPages}
                   className="rounded-lg bg-card/50"
                   data-testid="button-next-page"
@@ -241,9 +329,9 @@ export default function Home() {
         ) : null}
       </main>
 
-      <MovieDialog 
-        movieId={selectedMovieId} 
-        onClose={() => setSelectedMovieId(null)} 
+      <MovieDialog
+        movieId={selectedMovieId}
+        onClose={() => setSelectedMovieId(null)}
       />
     </div>
   );
