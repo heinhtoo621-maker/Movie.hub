@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function Home() {
   const [searchInput, setSearchInput] = useState("");
   const [submittedQuery, setSubmittedQuery] = useState("");
+  const [searchVersion, setSearchVersion] = useState(0);
   const [page, setPage] = useState(1);
   const [searchType, setSearchType] = useState<SearchMoviesType | "all">("all");
   const [selectedMovieId, setSelectedMovieId] = useState<string | null>(null);
@@ -26,12 +27,15 @@ export default function Home() {
     {
       query: {
         enabled: !!submittedQuery,
-        queryKey: getSearchMoviesQueryKey({
-          query: submittedQuery,
-          page,
-          type: searchType === "all" ? undefined : searchType,
-        }),
-        staleTime: 5 * 60 * 1000, // 5 minutes cache
+        queryKey: [
+          ...getSearchMoviesQueryKey({
+            query: submittedQuery,
+            page,
+            type: searchType === "all" ? undefined : searchType,
+          }),
+          searchVersion,
+        ],
+        staleTime: 0,
       },
     }
   );
@@ -39,10 +43,10 @@ export default function Home() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = searchInput.trim();
-    if (trimmed && trimmed !== submittedQuery) {
-      setSubmittedQuery(trimmed);
-      setPage(1); // Reset page on new search
-    }
+    if (!trimmed) return;
+    setSubmittedQuery(trimmed);
+    setPage(1);
+    setSearchVersion((v) => v + 1);
   };
 
   const handleClear = () => {
